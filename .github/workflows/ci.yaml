@@ -33,7 +33,36 @@ jobs:
           file: ./python-app/Dockerfile 
           push: true 
           tags: ghcr.io/${{ env.REPO_LC }}/python-app:${{ github.sha }}
-  
+      
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3.5.0
+
+      # 镜像签名
+      - name: Sign the published Docker image 
+        env:
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          # 把 GitHub Secret 中的私钥写进临时文件
+          echo "${{ secrets.COSIGN_PRIVATE_KEY }}" > cosign.key
+
+          # 签名确认( --yes 跳过确认, --key 指定私钥)
+          cosign sign --yes --key cosign.key \
+            ghcr.io/${{ env.REPO_LC}}/python-app:${{ github.sha }}
+          
+          # 签名完成后删除
+          rm cosign.key
+      
+      # 漏洞扫描
+      - name: Run Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'ghcr.io/${{ env.REPO_LC }}/python-app:${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
   update-gitops:
     needs: build 
     runs-on: ubuntu-latest
@@ -53,7 +82,7 @@ jobs:
 
       - name: Update Image add Push 
         run: |
-          cd gitops-repo/manifests/base
+          cd gitops-repo/manifests/overlays/dev
           REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           kustomize edit set image localhost:5001/sre-python-api=ghcr.io/${REPO_LC}/python-app:${{ github.sha }}
           

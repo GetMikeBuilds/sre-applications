@@ -2,9 +2,14 @@ name: Deploy to Production
 
 on:
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: '要发布到生成环境的 Tag (Commit Hash)'
+        required: true
+        default: 'latest'
 
 jobs:
-  deploy-prod:
+  update-prod-gitops:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout GitOps Repo
@@ -13,12 +18,15 @@ jobs:
           repository: "GetMikeBuilds/sre-gitops"
           token: ${{ secrets.GITOPS_PAT }}
           path: 'gitops-repo'
-      - name: Update Prod Image
+      - name: Install Kustomize
+        run: |
+          curl -slO ""https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_linux_amd64.tar.gz"
+          tar -xzf kustomize_v5.8.3_linux_amd64.tar.gz
+          sudo mv kustomize /usr/local/bin
+
+      - name: Update Prod Image and Push
         run: | 
           cd: gitops-repo/manifests/overlays/prod
-          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
-          sudo mv kustomize /usr/local/bin/
-
           REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
 
           # 修改 prod 的镜像为最新的 commit hash

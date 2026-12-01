@@ -148,6 +148,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         logging.info("%s - %s", self.address_string(), format % args)
 
+# test deploy pipeline
 server = ThreadingHTTPServer(("0.0.0.0", 8000), Handler)
 print("Server listening on port 8000", flush=True)
 server.serve_forever()
