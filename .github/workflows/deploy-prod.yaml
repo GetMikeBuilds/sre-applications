@@ -26,7 +26,7 @@ jobs:
 
       - name: Update Prod Image and Push
         run: | 
-          cd: gitops-repo/manifests/overlays/prod
+          cd gitops-repo/manifests/overlays/prod
           REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
 
           # 修改 prod 的镜像为最新的 commit hash
