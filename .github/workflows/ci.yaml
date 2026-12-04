@@ -2,6 +2,9 @@ name: Bulid App Pipeline
 on:
   push:
     branches: ['main']
+    paths:
+      - 'python-app/**'
+      - '.github/workflows/ci.yaml'
 jobs:
   build:
     runs-on: ubuntu-latest

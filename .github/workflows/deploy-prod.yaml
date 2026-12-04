@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: '要发布到生成环境的 Tag (Commit Hash)'
+        description: '请输入在 Dev 环境测试通过的 Commit Hash（不要填 latest）'
         required: true
-        default: 'latest'
+        type: string # 强制要求字符串
 
 jobs:
   update-prod-gitops:
     runs-on: ubuntu-latest
-    steps:
+    steps: 
       - name: Checkout GitOps Repo
         uses: actions/checkout@v4
         with:
@@ -30,10 +30,10 @@ jobs:
           REPO_LC=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
 
           # 修改 prod 的镜像为最新的 commit hash
-          kustomize edit set image localhost:5001/sre-python-api=ghcr.io/${REPO_LC}/python-app:${{ github.sha }}
+          kustomize edit set image localhost:5001/sre-python-api=ghcr.io/${REPO_LC}/python-app:${{ github.event.inputs.image_tag }}
           
           git config --global user.name "GitHub Actions Bot"
           git config --global user.email "actions@github.com"
           git add .
-          git commit -m "chore(prod): promote image to ${{ github.sha }}"
+          git commit -m "chore(prod): promote image to ${{ github.event.inputs.image_tag }}"
           git push origin main
